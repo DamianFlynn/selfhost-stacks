@@ -31,7 +31,7 @@ services:
   bazarr:
     hostname: "bazarr"
     container_name: bazarr
-    image: ghcr.io/linuxserver/bazarr:v1.6.2-ls369
+    image: ghcr.io/linuxserver/bazarr:v1.6.3-ls377
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
