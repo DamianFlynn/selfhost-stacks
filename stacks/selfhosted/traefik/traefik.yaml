@@ -27,7 +27,7 @@ services:
   traefik:
     container_name: traefik
     # renovate: datasource=docker depName=traefik
-    image: traefik:v3.8.3@sha256:f64656aa6d46c0df3d5fe4640a87de20272bcda164babfb6c4e61b523dfc8ef4
+    image: traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
     pull_policy: always
     security_opt:
       - no-new-privileges:true
