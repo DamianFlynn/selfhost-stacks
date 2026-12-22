@@ -39,6 +39,12 @@ workstation ──commit──> GitHub (origin/main) ──git pull──> /mnt/
 
 ## 1. Infrastructure (Terraform)
 
+> **State is remote since 2026-12-20.** It lives in Azure Blob (`infra/backend.tf`), not in a
+> local `terraform.tfstate`. Before any `terraform` command, select the Azure login that can
+> reach it: `export AZURE_CONFIG_DIR=~/.azure-contexts/diginerve.net`. Plan and apply take a
+> blob lease, so two workstations cannot apply at once. A leftover local `terraform.tfstate*`
+> on an older checkout is stale: do not apply from it, run `terraform init` instead.
+
 ```bash
 cd infra
 terraform init
