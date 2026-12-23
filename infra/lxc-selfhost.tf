@@ -383,6 +383,13 @@ resource "proxmox_virtual_environment_container" "selfhost" {
     volume = "/mnt/fast/appdata/bookorbit/postgres"
     path   = "/mnt/fast/appdata/bookorbit/postgres"
   }
+  # mp39 added by hand 2026-12-23 via pct set, hotplugged live (no [pve:pending], no LXC
+  # reboot): dataset tank/forgejo, quota 200G, for stacks/selfhosted/forgejo. Next free: mp29,
+  # mp30, mp40+.
+  mount_point {
+    volume = "/mnt/tank/forgejo"
+    path   = "/mnt/tank/forgejo"
+  }
 
   # DO NOT REMOVE prevent_destroy WITHOUT READING THIS.
   #
