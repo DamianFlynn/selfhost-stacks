@@ -21,7 +21,7 @@
 #   docker exec -it forgejo forgejo admin user create --admin --username <name> --email <email> --random-password
 #
 # Tokens for the mirrors are entered per mirror and stored in Forgejo's database under
-# /mnt/fast/appdata/forgejo. They never belong in this file or in a .env: this repo is PUBLIC.
+# /mnt/tank/forgejo. They never belong in this file or in a .env: this repo is PUBLIC.
 
 services:
   forgejo:

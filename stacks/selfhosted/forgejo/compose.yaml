@@ -13,19 +13,23 @@ include:
   - forgejo.yaml
 
 ########################### VOLUMES
-# /mnt/fast/appdata/forgejo must be its OWN ZFS dataset bound into LXC 100 before first start.
-# /mnt/fast/appdata is not a mountpoint: without the dataset this writes to the LXC root disk.
-# Check:  mountpoint -q /mnt/fast/appdata/forgejo && echo dataset || echo "ON / - stop"
+# Data lives on TANK (operator decision 2026-12-23), in its own ZFS dataset `tank/forgejo`,
+# bound into LXC 100 at /mnt/tank/forgejo before first start. Without the bind this path is a
+# plain directory on the LXC root disk.
+# Check:  mountpoint -q /mnt/tank/forgejo && echo dataset || echo "ON / - stop"
+#
+# Create the dataset with POSIX semantics. `tank` itself is acltype=nfsv4 + aclmode=restricted,
+# under which chmod fails EPERM even as root; git and SQLite both chmod their files.
 volumes:
   forgejo_data:
     driver: local
     driver_opts:
       type: none
       o: bind
-      device: /mnt/fast/appdata/forgejo/data
+      device: /mnt/tank/forgejo/data
   forgejo_conf:
     driver: local
     driver_opts:
       type: none
       o: bind
-      device: /mnt/fast/appdata/forgejo/conf
+      device: /mnt/tank/forgejo/conf
