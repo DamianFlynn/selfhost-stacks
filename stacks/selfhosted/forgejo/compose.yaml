@@ -1,0 +1,36 @@
+# Forgejo - self-hosted git forge, used as a read-only MIRROR of the operator's repositories
+# https://forgejo.org
+#
+# Why it exists: an independent, browsable, always-current copy of every repository (personal
+# and work) that does not depend on a GitHub identity. Each repository is a Forgejo *pull mirror*:
+# branches, tags and commits are re-fetched on a timer. Issues and pull requests are not mirrored.
+#
+# Not behind Traefik on purpose. Every Traefik hostname on this estate has a public Cloudflare
+# record, and this instance holds private work code. It is reachable on the LAN and over the
+# tailnet only, on the LXC's own address. Do not add a public route without deciding that again.
+
+include:
+  - forgejo.yaml
+
+########################### VOLUMES
+# Data lives on TANK (operator decision 2026-12-23), in its own ZFS dataset `tank/forgejo`,
+# bound into LXC 100 at /mnt/tank/forgejo before first start. Without the bind this path is a
+# plain directory on the LXC root disk.
+# Check:  mountpoint -q /mnt/tank/forgejo && echo dataset || echo "ON / - stop"
+#
+# Make it a direct child of `tank` (acltype=posix, aclmode=discard, measured 2026-12-23), NOT a
+# child of tank/media or tank/downloads: those are acltype=nfsv4 + aclmode=restricted, where
+# chmod fails EPERM even as root, and git and SQLite both chmod their files.
+volumes:
+  forgejo_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /mnt/tank/forgejo/data
+  forgejo_conf:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /mnt/tank/forgejo/conf
