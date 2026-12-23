@@ -69,6 +69,16 @@ services:
     # work sits on the GPU, so 3g remains generous; library scans spike
     # independently of playback.
     mem_limit: 3g
+    # No core dumps. The kernel core_pattern is the bare word `core`, so a crashing child writes
+    # /core.<pid> into this container's writable layer, which is LXC 100's root disk. From
+    # 2026-11-17 to 2026-12-23 the nightly 03:00 "Generate Trickplay Images" task crashed
+    # jellyfin-ffmpeg about 70 times a night (hardware-accelerated trickplay on h264 sources);
+    # 1,867 dumps, 93 GB, took `/` to 98%. Stopped at runtime on 2026-12-23 with
+    # `prlimit --pid <jellyfin pid> --core=0:0`, which lasts only until the next restart; this
+    # makes it permanent. The crash itself is a separate fix (Dashboard > Playback > Trickplay).
+    # `docker ps --size` lied about the scale: it showed 605 GB because the dumps are sparse.
+    ulimits:
+      core: 0
     # Pinned to the dated build tag, not the moving minor tag. Upgraded 2026-10-22 from 10.11.11
     # with all plugins moved aside to plugins.pre12/ (configurations kept) and snapshot
     # fast/appdata/media@pre-jellyfin12-20261022 as the rollback. 12.2 -> 12.4 on 2026-11-14
