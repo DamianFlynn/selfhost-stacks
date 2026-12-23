@@ -18,8 +18,9 @@ include:
 # plain directory on the LXC root disk.
 # Check:  mountpoint -q /mnt/tank/forgejo && echo dataset || echo "ON / - stop"
 #
-# Create the dataset with POSIX semantics. `tank` itself is acltype=nfsv4 + aclmode=restricted,
-# under which chmod fails EPERM even as root; git and SQLite both chmod their files.
+# Make it a direct child of `tank` (acltype=posix, aclmode=discard, measured 2026-12-23), NOT a
+# child of tank/media or tank/downloads: those are acltype=nfsv4 + aclmode=restricted, where
+# chmod fails EPERM even as root, and git and SQLite both chmod their files.
 volumes:
   forgejo_data:
     driver: local
