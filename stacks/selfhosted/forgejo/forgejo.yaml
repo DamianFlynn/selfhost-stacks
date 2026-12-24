@@ -25,7 +25,7 @@
 
 services:
   forgejo:
-    image: codeberg.org/forgejo/forgejo:17.0.4-rootless
+    image: codeberg.org/forgejo/forgejo:17.0.5-rootless
     container_name: forgejo
     restart: unless-stopped
     user: "568:568"
