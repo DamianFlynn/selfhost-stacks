@@ -1,52 +1,67 @@
-# Minecraft Vanilla Server - Official Minecraft Java Edition
+# Minecraft Bedrock server "vanilla" (itzg/minecraft-bedrock-server)
 #
 # Purpose:
-#   Standard Minecraft Java Edition server accessible via Tailscale
-#   Provides vanilla gameplay experience without modifications
+#   Bedrock Edition world for the family, playable on the LAN and over the tailnet.
 #
-# Key Features:
-#   - Official Minecraft server (no mods or plugins)
-#   - Tailscale networking for secure remote access
-#   - Automatic backups and world persistence
-#   - Server properties customization
-#   - Whitelist and operator management
+# How it is reached (rewritten 2026-12-25):
+#   Bedrock 1.26.7x no longer listens on UDP 19132. It accepts clients on TCP 19132 and answers
+#   LAN discovery on UDP 7551 (measured on 1.26.70.3 and 1.26.71.1 with `ss` inside the container).
+#   The stack used to publish only UDP 19132/19133 and to expose the server through tsbridge, which
+#   is an HTTPS proxy and cannot carry the game connection: the container was healthy and nobody
+#   could join.
 #
-# Workflow:
-#   Players connect via Tailscale → Server validates → Join world → Auto-save periodically
+#   Now each server shares the network namespace of its own Tailscale sidecar (ts-mc-vanilla):
+#     - tailnet:  mc-vanilla:19132  (the sidecar hands tailnet connections to 127.0.0.1, where the
+#                 server is listening; userspace networking, so no /dev/net/tun needed)
+#     - LAN:      172.16.1.159:19132/tcp, published on the sidecar because the server has no network
+#                 of its own
+#     - LAN discovery: UDP 7551. Only ONE server can hold that port on the host; it is this one.
+#       yggdrasil is joined by address.
 #
-# Access:
-#   Tailscale hostname: mc-vanilla
-#   Tags: tag:games
-#   Port: 25565 (Minecraft default)
-#
+# Auth: TS_AUTHKEY in this stack's gitignored .env is only used for the FIRST login (TS_AUTH_ONCE).
+#   After that the node identity lives in the state directory and the key can be expired or gone.
+#   To re-enrol a node (state lost): mint a short-lived, pre-approved auth key tagged tag:server in
+#   the Tailscale admin console or API and put it in .env. Tagged nodes do not expire.
+#   (Using the OAuth client secret directly as the auth key was tried and refused: 401.)
+# State: /mnt/fast/appdata/minecraft/tailscale-mc-vanilla (keeps the node identity across recreates).
 
 services:
+  ts-mc-vanilla:
+    # renovate: datasource=docker depName=tailscale/tailscale
+    image: tailscale/tailscale:v1.106.6
+    container_name: ts_vanilla
+    hostname: mc-vanilla
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_HOSTNAME: mc-vanilla
+      TS_EXTRA_ARGS: --advertise-tags=tag:server
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_ACCEPT_DNS: "false"
+    volumes:
+      - /mnt/fast/appdata/minecraft/tailscale-mc-vanilla:/var/lib/tailscale
+    ports:
+      - "19132:19132/tcp" # game connection
+      - "7551:7551/udp" # LAN discovery (vanilla only; one holder per host)
+
   minecraft-vanilla:
-    # renovate: datasource=docker depName=itzg/minecraft-bedrock-server
     image: itzg/minecraft-bedrock-server:2026.12.2
     container_name: mc_vanilla
     restart: unless-stopped
     tty: true
     stdin_open: true
-    ports:
-      - "19132:19132/udp"  # Bedrock main port
-      - "19133:19133/udp"  # Bedrock IPv6 port
+    network_mode: service:ts-mc-vanilla
+    depends_on:
+      - ts-mc-vanilla
     environment:
       EULA: "true"
-      GAMEMODE: "creative"
       SERVER_NAME: "vanilla"
       SERVER_PORT: 19132
       SERVER_PORT_V6: 19133
       ALLOW_CHEATS: "true"
       DEFAULT_PLAYER_PERMISSION_LEVEL: "operator"
+      GAMEMODE: "creative"
     volumes:
       - /mnt/fast/appdata/minecraft/bedrock:/data
-    labels:
-      # Expose to Tailscale via tsbridge (no sidecar needed!)
-      - tsbridge.enabled=true
-      - tsbridge.hostname=mc-vanilla
-      - tsbridge.service.port=19132
-      - tsbridge.tags=tag:games
-
-
-
