@@ -1,36 +1,58 @@
-# Minecraft Yggdrasil Server - Modded Minecraft Instance
+# Minecraft Bedrock server "yggdrasil" (itzg/minecraft-bedrock-server)
 #
 # Purpose:
-#   Custom Minecraft server with Yggdrasil authentication via Tailscale
-#   Supports modded gameplay and custom authentication
+#   Bedrock Edition world for the family, playable on the LAN and over the tailnet.
 #
-# Key Features:
-#   - Custom authentication system (Yggdrasil)
-#   - Mod support and custom plugins
-#   - Tailscale networking for secure access
-#   - Independent world and configuration
-#   - Custom server properties
+# How it is reached (rewritten 2026-12-25):
+#   Bedrock 1.26.7x no longer listens on UDP 19132. It accepts clients on TCP 19132 and answers
+#   LAN discovery on UDP 7551 (measured on 1.26.70.3 and 1.26.71.1 with `ss` inside the container).
+#   The stack used to publish only UDP 19132/19133 and to expose the server through tsbridge, which
+#   is an HTTPS proxy and cannot carry the game connection: the container was healthy and nobody
+#   could join.
 #
-# Workflow:
-#   Players authenticate → Connect via Tailscale → Join modded server → Play with mods
+#   Now each server shares the network namespace of its own Tailscale sidecar (ts-mc-ygg):
+#     - tailnet:  mc-ygg:19132  (the sidecar hands tailnet connections to 127.0.0.1, where the
+#                 server is listening; userspace networking, so no /dev/net/tun needed)
+#     - LAN:      172.16.1.159:19142/tcp, published on the sidecar because the server has no network
+#                 of its own
+#     - No LAN discovery: UDP 7551 is held by vanilla. Join by address.
 #
-# Access:
-#   Tailscale hostname: mc-ygg
-#   Tags: tag:games
-#   Port: 25565 (Minecraft default)
-#
+# Auth: TS_AUTHKEY in this stack's gitignored .env is only used for the FIRST login (TS_AUTH_ONCE).
+#   After that the node identity lives in the state directory and the key can be expired or gone.
+#   To re-enrol a node (state lost): mint a short-lived, pre-approved auth key tagged tag:server in
+#   the Tailscale admin console or API and put it in .env. Tagged nodes do not expire.
+#   (Using the OAuth client secret directly as the auth key was tried and refused: 401.)
+# State: /mnt/fast/appdata/minecraft/tailscale-mc-ygg (keeps the node identity across recreates).
 
 services:
+  ts-mc-ygg:
+    # renovate: datasource=docker depName=tailscale/tailscale
+    image: tailscale/tailscale:v1.106.6
+    container_name: ts_yggdrasil
+    hostname: mc-ygg
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_HOSTNAME: mc-ygg
+      TS_EXTRA_ARGS: --advertise-tags=tag:server
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_ACCEPT_DNS: "false"
+    volumes:
+      - /mnt/fast/appdata/minecraft/tailscale-mc-ygg:/var/lib/tailscale
+    ports:
+      - "19142:19132/tcp" # game connection
+
   minecraft-yggdrasil:
-    # renovate: datasource=docker depName=itzg/minecraft-bedrock-server
     image: itzg/minecraft-bedrock-server:2026.12.2
     container_name: mc_yggdrasil
     restart: unless-stopped
     tty: true
     stdin_open: true
-    ports:
-      - "19142:19132/udp"  # Different host port to avoid conflict with vanilla
-      - "19143:19133/udp"
+    network_mode: service:ts-mc-ygg
+    depends_on:
+      - ts-mc-ygg
     environment:
       EULA: "true"
       SERVER_NAME: "yggdrasil"
@@ -43,12 +65,3 @@ services:
       DIFFICULTY: "peaceful"
     volumes:
       - /mnt/fast/appdata/minecraft/yggdrasil:/data
-    labels:
-      # Expose to Tailscale via tsbridge (no sidecar needed!)
-      - tsbridge.enabled=true
-      - tsbridge.hostname=mc-ygg
-      - tsbridge.service.port=19132
-      - tsbridge.tags=tag:games
-
-
-
