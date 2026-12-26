@@ -151,7 +151,7 @@ services:
       - karakeep_default
       - silo
     ports:
-      # ONLY the web/API listener is published, on 8090.
+      # The web/API listener is published on 8090 and the Jellyfin-compat one on 8097.
       #
       # The container also listens on 8096 (Jellyfin/Emby compat) and 13378
       # (Audiobookshelf compat), and BOTH are enabled by default. Neither is published:
@@ -165,6 +165,11 @@ services:
       # Disable both compat listeners in Admin -> Settings if they are not wanted; they
       # remain reachable container-internally regardless.
       - "8090:8080"
+      # Jellyfin-compat listener, published on 8097 (2026-12-26). Quartermaster talks to
+      # Silo ONLY through this listener, not the web port. Host port is 8097, not 8096,
+      # for the reason above: "8096 on this box" stays unambiguous while Jellyfin exists.
+      # LAN only: there is no Traefik router for it.
+      - "8097:8096"
     environment:
       # ── The only two REQUIRED variables (internal/config/bootstrap.go) ──────────────
       - DATABASE_URL=postgres://${SILO_DB_USER:-silo}:${SILO_DB_PASSWORD:?}@silo-db:5432/${SILO_DB_NAME:-silo}?sslmode=disable
