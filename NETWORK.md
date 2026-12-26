@@ -390,6 +390,7 @@ rebuild can recreate them:
 | `pocket.deercrest.info` | CNAME → `deercrest.info` | proxied | Karakeep (`stacks/selfhosted/karakeep`, own login, no Authelia, public sign-up disabled once the admin exists). Renamed from `karakeep.` on 2026-09-17 (no users yet, so nothing to keep). That record was missing, which is why the running stack was unreachable (neocortex v2 TODO-218) | 2026-09-17 |
 | `pulse.deercrest.info` | CNAME → `deercrest.info` | proxied | Rybbit web analytics (`stacks/selfhosted/analytics`); neutral name because `analytics.`/`rybbit.` are on ad-block lists; tracking paths public, rest behind Authelia | 2026-11-22, via the Cloudflare API with Traefik's zone DNS token |
 | `tv.deercrest.info` | — | **DNS-only** (grey) | see "TV / tuner chain" below | — |
+| `watch.deercrest.info` | — | **DNS-only** (grey) | Silo for the family apps, no Authelia; controls recorded in `stacks/selfhosted/silo/compose.yaml` | — |
 
 ### Services by Host
 - **selfhost (159):** Traefik, Authelia, Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Grafana, Dawarich, Open WebUI, Ollama, Immich, FreshRSS, and 60+ others — plus host-level Pulse (above)
