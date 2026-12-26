@@ -298,6 +298,53 @@ services:
       - "traefik.http.services.silo-svc.loadbalancer.server.port=8080"
       - "traefik.http.routers.silo-rtr.service=silo-svc"
 
+      # ── watch.deercrest.info : public endpoint for the Silo apps, NO Authelia ───────
+      #
+      # The iOS/tvOS/Roku apps cannot complete an SSO redirect, so they cannot use
+      # silo.deercrest.info. Damian asked for remote streaming without Tailscale
+      # (2026-12-26), so this hostname carries no Authelia. Per the note above, the
+      # replacement controls are recorded here:
+      #
+      #   1. Silo's own login is the authentication. The family devices use a
+      #      NON-ADMIN Silo account; the admin account has a strong password.
+      #   2. The admin API is NOT reachable on this hostname from outside: the
+      #      silo-public-admin router pins /api/v2/admin to private ranges with the
+      #      shared `whitelist` middleware, so an outside caller gets 403. Administer
+      #      Silo from the LAN or through silo.deercrest.info.
+      #   3. Sign-in paths are rate limited (silo-public-auth), separately from media,
+      #      because HLS playback is many small requests and must not be throttled.
+      #   4. Everything else gets the shared rate limit (50 req/s) and secure headers.
+      #
+      # DNS: watch.deercrest.info MUST be grey-cloud (DNS-only), the same exception as
+      # tv.deercrest.info and for the same reasons: Cloudflare's proxy breaks long-lived
+      # video and serving video through the free tier is against their terms. The
+      # trade-off is the same too: it publishes the home origin IP, which tv already does.
+      #
+      # To withdraw remote access: delete the watch DNS record, then remove this block.
+      - "traefik.http.routers.silo-public.entrypoints=websecure"
+      - "traefik.http.routers.silo-public.rule=Host(`watch.deercrest.info`)"
+      - "traefik.http.routers.silo-public.middlewares=rate-limit@file,chain-no-auth@file"
+      - "traefik.http.routers.silo-public.tls=true"
+      - "traefik.http.routers.silo-public.tls.certresolver=dns-cloudflare"
+      - "traefik.http.routers.silo-public.service=silo-svc"
+      - "traefik.http.routers.silo-public-auth.entrypoints=websecure"
+      - "traefik.http.routers.silo-public-auth.rule=Host(`watch.deercrest.info`) && PathPrefix(`/api/v2/auth`)"
+      - "traefik.http.routers.silo-public-auth.priority=200"
+      - "traefik.http.routers.silo-public-auth.middlewares=silo-public-auth-ratelimit,chain-no-auth@file"
+      - "traefik.http.routers.silo-public-auth.tls=true"
+      - "traefik.http.routers.silo-public-auth.tls.certresolver=dns-cloudflare"
+      - "traefik.http.routers.silo-public-auth.service=silo-svc"
+      - "traefik.http.middlewares.silo-public-auth-ratelimit.ratelimit.average=20"
+      - "traefik.http.middlewares.silo-public-auth-ratelimit.ratelimit.burst=20"
+      - "traefik.http.middlewares.silo-public-auth-ratelimit.ratelimit.period=1m"
+      - "traefik.http.routers.silo-public-admin.entrypoints=websecure"
+      - "traefik.http.routers.silo-public-admin.rule=Host(`watch.deercrest.info`) && PathPrefix(`/api/v2/admin`)"
+      - "traefik.http.routers.silo-public-admin.priority=210"
+      - "traefik.http.routers.silo-public-admin.middlewares=whitelist@file,chain-no-auth@file"
+      - "traefik.http.routers.silo-public-admin.tls=true"
+      - "traefik.http.routers.silo-public-admin.tls.certresolver=dns-cloudflare"
+      - "traefik.http.routers.silo-public-admin.service=silo-svc"
+
       # tsbridge is NOT enabled here. Silo has its own Tailscale plugin
       # (Silo-Community/silo-plugin-tailscale v0.1.3, ironicbadger) which is also
       # userspace tsnet + gvisor — verified: no /dev/net/tun, no NET_ADMIN, no daemon.
