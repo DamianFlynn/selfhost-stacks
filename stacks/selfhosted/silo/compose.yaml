@@ -131,7 +131,7 @@ services:
     # This digest is build-923, revision 54dcc2f3, built 2026-09-26T15:47:38Z.
     # `latest` moves 10-20 times a day, so a tag pin here would be meaningless.
     # renovate: datasource=docker depName=ghcr.io/silo-server/silo-server
-    image: ghcr.io/silo-server/silo-server@sha256:710622f45a9e64102fe841e8a68975039d83b3b7a98991b420cecf21aa16947f
+    image: ghcr.io/silo-server/silo-server@sha256:49ea2363706c061a0c88795022ea23d9ec14832b4b7581d549ccb4abeba9512a
     container_name: silo
     restart: unless-stopped
     # Bounds a runaway. Chosen deliberately low because LXC 100 had ~8 GiB available of
