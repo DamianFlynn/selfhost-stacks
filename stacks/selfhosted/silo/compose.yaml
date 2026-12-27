@@ -150,6 +150,19 @@ services:
       - t3_proxy
       - karakeep_default
       - silo
+    # AMD Radeon 890M for hardware transcoding (added 2026-12-27). Without it Silo converts
+    # video in software: one 1080p stream to a Roku used about six cores. Same device and
+    # groups as Jellyfin (stacks/selfhosted/media/jellyfin.yaml). The device node inside
+    # LXC 100 is nobody:render 660, so the render group is what grants access.
+    # This only makes the GPU reachable. Silo uses it once Admin -> Settings -> Playback
+    # hardware acceleration (`playback.hw_accel`) is `vaapi`; `none` is the off switch.
+    # Caution: this driver (radeonsi) is the one that crashed Jellyfin's ffmpeg on
+    # `scale_vaapi mode=hq` in December 2026. Silo ships its own ffmpeg; test before trusting.
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "44"   # video
+      - "110"  # render
     ports:
       # The web/API listener is published on 8090 and the Jellyfin-compat one on 8097.
       #
