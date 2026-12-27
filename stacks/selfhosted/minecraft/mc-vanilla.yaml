@@ -47,7 +47,7 @@ services:
       - "7551:7551/udp" # LAN discovery (vanilla only; one holder per host)
 
   minecraft-vanilla:
-    image: itzg/minecraft-bedrock-server:2026.12.2
+    image: itzg/minecraft-bedrock-server:2026.12.3
     container_name: mc_vanilla
     restart: unless-stopped
     tty: true

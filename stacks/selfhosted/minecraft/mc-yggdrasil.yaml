@@ -45,7 +45,7 @@ services:
       - "19142:19132/tcp" # game connection
 
   minecraft-yggdrasil:
-    image: itzg/minecraft-bedrock-server:2026.12.2
+    image: itzg/minecraft-bedrock-server:2026.12.3
     container_name: mc_yggdrasil
     restart: unless-stopped
     tty: true
